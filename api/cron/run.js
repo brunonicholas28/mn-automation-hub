@@ -23,6 +23,7 @@ import sendAudit from "../../lib/jobs/send-audit.js";
 import sessionRecovery from "../../lib/jobs/session-recovery.js";
 import organic from "../../lib/jobs/organic.js";
 import organicDigest from "../../lib/jobs/organic-digest.js";
+import site from "../../lib/jobs/site.js";
 
 export const config = { maxDuration: 60 };
 
@@ -41,6 +42,8 @@ const JOBS = {
   // api/ is at the 12-function cap. It does its own auth (ORGANIC_KEY).
   organic,
   "organic-digest": organicDigest,
+  // Not a cron: the marinanicholas.com visit counter (beacon + stats).
+  site,
 };
 
 export default async function handler(req, res) {

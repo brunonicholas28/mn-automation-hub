@@ -128,6 +128,14 @@
     </div>
   </div>
 
+  <div class="panel">
+    <h2>Website visits <span class="pill live">Live</span></h2>
+    <p class="hint">Visits to marinanicholas.com by week (Tuesday to Monday), and where they came from. Counted without cookies, so someone who comes back on another day counts again.</p>
+    <div class="stats" id="wsStats"></div>
+    <div class="legend" id="wsLegend"></div>
+    <div class="chart" id="wsChart"></div>
+  </div>
+
   <h2>By route since the push began</h2>
   <div class="tablewrap"><table id="routes"></table></div>
 
@@ -140,6 +148,7 @@
     <li><span class="pill weekly">Weekly</span> Impressions, link clicks, connections and followers come from Marina's LinkedIn. LinkedIn has no API for them, so the weekly report reads them and updates this page once a week.</li>
     <li><span class="pill live">Live</span> Page visits and reports come from the tagged post links; calls, proposals and sales from Pipedrive (refreshed every 5 minutes, test deals excluded).</li>
     <li><span class="pill manual">+ manual</span> Calls held outside Pipedrive are added by hand, so a call that never became a Pipedrive deal still counts.</li>
+    <li><span class="pill live">Live</span> Website visits come from a cookie-free counter on every marinanicholas.com page. A visit is a page load arriving from outside the site (reloads excluded); the source is the referring site or the link's utm_source. Clicks on the website's report, session and Calendly links are counted too, and those links are tagged site-&lt;page&gt; so reports started from the website show up as their own cohorts.</li>
     <li>Each Pipedrive row counts deals that reached that stage or went further, so a deal that moves on still counts for the stages before it.</li>
   </ul>
 </div>
@@ -272,6 +281,30 @@
       pointLabels:S.length===1?[{series:0,fmt:function(v){return fmt(v)}}]:[],empty:"Connections and followers appear after the first weekly read."});
   }
 
+  function renderWebsite(ws){
+    if(!ws||ws.error){$("wsStats").innerHTML='<span class="muted">'+esc(ws&&ws.error?"Couldn't read website visits: "+ws.error:"No website data.")+'</span>';$("wsChart").innerHTML="";return}
+    var w=ws.series||[];
+    if(!ws.firstDay||!w.length){$("wsStats").innerHTML='<span class="muted">Counting starts once the snippet is live on marinanicholas.com.</span>';$("wsChart").innerHTML="";$("wsLegend").innerHTML="";return}
+    var full=w.filter(function(s){return !s.partial}), last=full[full.length-1], prev=full.length>1?full[full.length-2]:null, cur=w[w.length-1];
+    var st="";
+    if(last){var ch=prev?change(last.visits,prev.visits,false):null;
+      st+='<span><b class="num">'+fmt(last.visits)+'</b>visits, '+esc(weekLabel(last))+'</span>'+(ch?'<span class="'+ch.dir+'">'+ch.text+' vs previous week</span>':'')+
+        '<span><b class="num">'+fmt(last.linkedin)+'</b>from LinkedIn</span><span><b class="num">'+fmt(last.google)+'</b>from Google</span><span><b class="num">'+fmt(last.ai)+'</b>from AI assistants</span><span><b class="num">'+fmt(last.report)+'</b>clicks to the report</span>';}
+    if(cur&&cur.partial)st+='<span class="muted">This week so far ('+esc(weekLabel(cur))+'): '+fmt(cur.visits)+' visits</span>';
+    var tr=ws.toReport;
+    if(tr)st+='<span><b class="num">'+fmt(tr.started)+'</b>reports started from the website ('+fmt(tr.completed)+' completed)</span>';
+    $("wsStats").innerHTML=st;
+    // Plot complete weeks only: a two-day partial week reads as a collapse.
+    var cw=full.length?full:w;
+    var S=[{name:"All visits",color:css("--s1"),values:cw.map(function(s){return s.visits}),width:3},
+      {name:"From LinkedIn",color:css("--s2"),values:cw.map(function(s){return s.linkedin})},
+      {name:"From Google",color:css("--s3"),values:cw.map(function(s){return s.google})},
+      {name:"From AI assistants",color:"#6250d6",values:cw.map(function(s){return s.ai}),dash:true}];
+    legend($("wsLegend"),S);
+    lineChart($("wsChart"),{title:"Website visits by week",labels:cw.map(function(s){return weekLabel(s)+(s.partial?" (so far)":"")}),series:S,zero:true,tipChange:true,
+      pointLabels:[{series:0,fmt:function(v){return fmt(v)}}],empty:"Visits appear once the snippet is live."});
+  }
+
   function render(d){
     var r=d.reach, h=d.hub, a=d.actions, pd=d.pipedrive||{}, adj=d.adjust||{};
     $("sub").textContent="Organic LinkedIn since "+new Date(d.pushStart+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+(r.latest?" · LinkedIn figures to "+r.latest.to:"");
@@ -295,6 +328,7 @@
       {l:"Sold",short:"sold",v:add("sold"),s:"live",manual:adj.sold}]);
     renderContent(r.series);
     renderNetwork(r.series);
+    renderWebsite(d.website);
     // Routes
     var RN={report:"Completed the report",growth:"Commented GROWTH",commenter:"Commenters",viewer:"Profile viewers",network:"Existing network",other:"Other"};
     var rr='<thead><tr><th>Route</th><th class="n">People</th><th class="n">Connection sent</th><th class="n">Connected</th><th class="n">DM sent</th><th class="n">Replied</th><th class="n">Call</th><th class="n">Reply rate</th></tr></thead><tbody>', any=false;

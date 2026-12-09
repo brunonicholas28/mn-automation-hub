@@ -49,6 +49,10 @@
     {
       "source": "/pipeline",
       "destination": "/api/cron/run?job=organic&view=pipeline"
+    },
+    {
+      "source": "/api/site",
+      "destination": "/api/cron/run?job=site"
     }
   ]
 }
